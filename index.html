@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sky Heaven Animator</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- مكتبة GIF لتسجيل وتصدير الحركة -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- الشريط الأيسر -->
+    <aside class="left-rail">
+      <button type="button" class="rail-btn active" id="toolSelectPan" title="Move / Pan">
+        <span>✥</span>
+      </button>
+      <button type="button" class="rail-btn" id="toolAddPart" title="Open selected sprite editor">
+        <span>+</span>
+      </button>
+      <button type="button" class="rail-btn" id="toolAddFrame" title="Add frames (+8)">
+        <span>🎞+</span>
+      </button>
+      <button type="button" class="rail-btn" id="toolRemoveFrame" title="Remove frames (-8)">
+        <span>🎞-</span>
+      </button>
+      <button type="button" class="rail-btn" id="toolExportGif" title="Export as GIF">
+        <span>💾 GIF</span>
+      </button>
+      <button type="button" class="rail-btn" id="toolZoom" title="Toggle zoom">
+        <span>🔍</span>
+      </button>
+      <button type="button" class="rail-btn active" id="toolGrid" title="Toggle grid">
+        <span>#</span>
+      </button>
+
+      <div class="rail-bottom-coords">
+        <span id="coordX">0</span>
+        <span id="coordY">0</span>
+      </div>
+    </aside>
+
+    <!-- المنطقة الوسطى -->
+    <main class="stage-column">
+      <div class="canvas-viewport" id="canvasViewport">
+        <div class="stage-hint">
+          Move your visible element anywhere on screen. You can use keyboard arrows when it's selected.<br />
+          You can hold Ctrl/Cmd while clicking an element to hide it.
+        </div>
+
+        <canvas id="stageCanvas"></canvas>
+
+        <!-- شريط الخلية الواحدة CELL SELECTED -->
+        <div class="floating-bar" id="singleCellBar">
+          <div class="floating-bar-header">CELL SELECTED</div>
+          <div class="floating-bar-row">
+            <button type="button" class="f-btn" id="btnUndo" title="تراجع عن آخر حركة (Ctrl+Z)">Undo</button>
+            <button type="button" class="f-btn" id="btnDupLast">Duplicate last</button>
+            <button type="button" class="f-btn" id="btnDupNext">Duplicate next</button>
+            <button type="button" class="f-btn" id="btnCreateTween">Create Tween</button>
+            <button type="button" class="f-btn danger" id="btnDelCell">Del</button>
+            <button type="button" class="f-btn" id="btnCenterCell">Insert in center</button>
+            <button type="button" class="f-btn" id="btnScaleDown" title="تصغير العنصر المحدد">Size -</button>
+            <button type="button" class="f-btn" id="btnScaleUp" title="تكبير العنصر المحدد">Size +</button>
+            <button type="button" class="f-btn" id="btnFlipH">FlipH</button>
+            <button type="button" class="f-btn" id="btnFlipV">FlipV</button>
+            <button type="button" class="f-btn" id="btnSendBack" title="إرجاع العنصر خلف العناصر الأخرى">Send Back</button>
+            <button type="button" class="f-btn" id="btnBringFront" title="تقديم العنصر أمام العناصر الأخرى">Bring Front</button>
+            <button type="button" class="f-btn" id="btnCopyCell">Copy</button>
+            <button type="button" class="f-btn" id="btnPasteCell">Paste</button>
+          </div>
+        </div>
+
+        <!-- شريط الخلايا المتعددة CELLS SELECTED -->
+        <div class="floating-bar hidden" id="multiCellsBar">
+          <div class="floating-bar-header" id="multiSelectedLabel">CELLS SELECTED</div>
+          <div class="floating-bar-row">
+            <button type="button" class="f-btn" id="btnUndoMulti" title="تراجع عن آخر حركة (Ctrl+Z)">Undo</button>
+            <button type="button" class="f-btn" id="btnShiftLeft">◀ Shift</button>
+            <button type="button" class="f-btn" id="btnShiftRight">Shift ▶</button>
+            <button type="button" class="f-btn" id="btnMultiTween">Create Tween Frame</button>
+            <button type="button" class="f-btn" id="btnMultiDupLast">Duplicate last content</button>
+            <button type="button" class="f-btn danger" id="btnRemoveTint">Remove current tint</button>
+          </div>
+          <div class="floating-bar-subhint">LEFT CLICK OR DRAG ON THE SHIFT BUTTONS TO SHIFT SELECTED</div>
+        </div>
+      </div>
+
+      <!-- شريط التايم لاين -->
+      <section class="timeline-panel">
+        <div class="tl-controls">
+          <button type="button" class="tl-play" id="playToggleBtn" title="Play / Pause">▶</button>
+          <button type="button" class="tl-speed" id="speedToggleBtn" title="Change playback speed">1x</button>
+        </div>
+
+        <div class="tl-workspace" id="tlWorkspace">
+          <div class="tl-playhead" id="tlPlayhead"></div>
+
+          <div class="tl-top-ruler" id="tlTopRuler">
+            <div class="tl-track-head-spacer">
+              <span id="frameCounter">0 / 40</span>
+            </div>
+            <div class="tl-numbers" id="tlNumbers"></div>
+          </div>
+
+          <div class="tl-tracks" id="tlTracks"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- اللوحة اليمنى -->
+    <aside class="right-panel">
+      <div class="right-top-bar">
+        <input type="text" id="spriteSearch" class="sprite-search" placeholder="Search id or image..." />
+        <label class="upload-mini-btn" title="Upload Head Sheet">
+          <span>H⬆</span>
+          <input type="file" id="headSheetInput" accept="image/*" hidden />
+        </label>
+        <label class="upload-mini-btn" title="Upload Body Sheet">
+          <span>B⬆</span>
+          <input type="file" id="bodySheetInput" accept="image/*" hidden />
+        </label>
+        <label class="upload-mini-btn" title="Upload Single Image / Prop (Tree, Object, Background)">
+          <span>🖼⬆</span>
+          <input type="file" id="singleImageInput" accept="image/*" hidden />
+        </label>
+      </div>
+
+      <div class="sprites-list" id="spritesList"></div>
+
+      <div class="right-footer">
+        <div class="right-footer-btns">
+          <button type="button" class="r-btn" id="resetSamplesBtn">↺ default</button>
+          <button type="button" class="r-btn" id="newSpriteBtn">+ new sprite</button>
+        </div>
+        <div class="right-coords-row">
+          <span>Current sprite selected:</span>
+          <span id="selectedCoordLabel">x: 0 &nbsp; y: 0</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- نافذة تعديل وإدراج العنصر (# Editing Sprite) -->
+  <div class="modal-backdrop hidden" id="editSpriteModal">
+    <div class="modal-card">
+      <div class="modal-topbar">
+        <div class="modal-title" id="modalSpriteTitle">#25 Editing Sprite</div>
+        <div class="modal-tabs">
+          <button type="button" class="m-tab active" data-mtab="source">Image Source</button>
+          <button type="button" class="m-tab" data-mtab="attrs">Sprite Attributes</button>
+          <button type="button" class="m-tab" id="importLastOpenedBtn">Import from last opened</button>
+        </div>
+      </div>
+
+      <div class="modal-body" id="modalTabSource">
+        <label class="m-label">Image/Animation filename (select from list or type new name)</label>
+        <div class="m-name-row">
+          <input type="text" id="modalPartName" class="m-input" value="BODY" />
+          <select id="modalCategorySelect" class="m-select">
+            <option value="outfit">BODY</option>
+            <option value="head">HEAD</option>
+            <option value="hand">HAND</option>
+            <option value="prop">PROP / OBJECT</option>
+          </select>
+        </div>
+
+        <div class="m-preview-box">
+          <img id="modalPreviewImg" alt="Sprite preview" />
+        </div>
+
+        <div class="m-section-label">Crop image size</div>
+        <div class="m-grid-2">
+          <label class="m-field">
+            <span>width</span>
+            <input type="number" id="cropW" value="64" min="8" max="512" />
+          </label>
+          <label class="m-field">
+            <span>height</span>
+            <input type="number" id="cropH" value="64" min="8" max="512" />
+          </label>
+        </div>
+
+        <div class="m-section-label">Crop image position</div>
+        <div class="m-grid-2">
+          <label class="m-field">
+            <span>x</span>
+            <input type="number" id="cropX" value="0" />
+          </label>
+          <label class="m-field">
+            <span>y</span>
+            <input type="number" id="cropY" value="0" />
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-body hidden" id="modalTabAttrs">
+        <div class="m-grid-2">
+          <label class="m-field">
+            <span>pos X</span>
+            <input type="number" id="attrPosX" value="0" />
+          </label>
+          <label class="m-field">
+            <span>pos Y</span>
+            <input type="number" id="attrPosY" value="0" />
+          </label>
+        </div>
+        <div class="m-grid-2">
+          <label class="m-field">
+            <span>rotation (deg)</span>
+            <input type="number" id="attrRot" value="0" />
+          </label>
+          <label class="m-field">
+            <span>scale X</span>
+            <input type="number" id="attrScaleX" value="1" step="0.1" />
+          </label>
+        </div>
+        <div class="m-grid-2">
+          <label class="m-field">
+            <span>scale Y</span>
+            <input type="number" id="attrScaleY" value="1" step="0.1" />
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="m-btn primary" id="insertInFrameBtn">Insert in this Frame</button>
+        <button type="button" class="m-btn danger" id="deleteSpriteBtn">delete this sprite</button>
+        <button type="button" class="m-btn" id="cancelModalBtn">cancel</button>
+        <button type="button" class="m-btn success" id="saveCloseModalBtn">Save & Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
