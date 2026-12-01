@@ -441,6 +441,15 @@
         }
       }
 
+      @keyframes greenChangedGlow {
+        0%, 100% {
+          box-shadow: 0 0 0 1.5px #6ee7b7, inset 0 0 10px rgba(110, 231, 183, 0.45);
+        }
+        50% {
+          box-shadow: 0 0 14px 2px rgba(16, 185, 129, 0.7), inset 0 0 14px rgba(167, 243, 208, 0.65);
+        }
+      }
+
       @keyframes playheadSlide {
         0%, 100% {
           filter: drop-shadow(0 0 4px rgba(96, 165, 250, 0.7));
@@ -534,6 +543,7 @@
       }
 
       .tl-cell {
+        position: relative;
         border-right: 1px solid rgba(96, 165, 250, 0.09) !important;
         transition: background-color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
       }
@@ -542,8 +552,9 @@
         background: linear-gradient(180deg, rgba(59, 130, 246, 0.26) 0%, rgba(29, 78, 216, 0.18) 100%) !important;
       }
 
-      .tl-cell:hover {
-        background: rgba(96, 165, 250, 0.26) !important;
+      .tl-cell.multi-selected {
+        background: rgba(37, 99, 235, 0.5) !important;
+        box-shadow: inset 0 0 0 1px #60a5fa !important;
       }
 
       .tl-cell.active-frame {
@@ -552,9 +563,35 @@
         animation: bluePulseGlow 1.5s infinite ease-in-out;
       }
 
-      .tl-cell.multi-selected {
-        background: rgba(37, 99, 235, 0.5) !important;
-        box-shadow: inset 0 0 0 1px #60a5fa !important;
+      .tl-cell.sprite-changed,
+      .tl-cell.sprite-changed.has-key,
+      .tl-cell.sprite-changed.multi-selected,
+      .tl-cell.sprite-changed.active-frame {
+        background: linear-gradient(180deg, #10b981 0%, #047857 100%) !important;
+        border: 1.5px solid #a7f3d0 !important;
+        box-shadow: inset 0 0 10px rgba(209, 250, 229, 0.45), 0 0 10px rgba(16, 185, 129, 0.55) !important;
+        animation: greenChangedGlow 1.5s infinite ease-in-out !important;
+      }
+
+      .tl-cell.sprite-changed::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: #ecfdf5;
+        box-shadow: 0 0 6px #ffffff;
+        pointer-events: none;
+      }
+
+      .tl-cell:hover {
+        background: rgba(96, 165, 250, 0.26) !important;
+      }
+
+      .tl-cell.sprite-changed:hover {
+        background: linear-gradient(180deg, #34d399 0%, #059669 100%) !important;
       }
 
       #tlPlayhead {
@@ -945,6 +982,19 @@
       white-space: nowrap;
     `;
 
+    const legendBadge = document.createElement("span");
+    legendBadge.innerHTML = `<span style="display:inline-block;width:7px;height:7px;border-radius:999px;background:#34d399;margin-right:4px;box-shadow:0 0 6px #10b981;"></span>CLOTH/PART CHANGE`;
+    legendBadge.style.cssText = `
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #a7f3d0;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    `;
+
     const motionIndicator = document.createElement("span");
     motionIndicator.id = "skyHeavenMotionPill";
     motionIndicator.textContent = state.isPlaying ? "● PLAY" : "● RDY";
@@ -960,6 +1010,7 @@
     bar.appendChild(titleBadge);
     bar.appendChild(timecodeBadge);
     bar.appendChild(fpsBadge);
+    bar.appendChild(legendBadge);
     bar.appendChild(motionIndicator);
 
     els.tlWorkspace.appendChild(bar);
@@ -3259,6 +3310,20 @@
         const cell = document.createElement("div");
         cell.className = "tl-cell";
         if (f <= maxKey) cell.classList.add("has-key");
+
+        const curFramePose = evalPose(layer, f);
+        const prevFramePose = f > 0 ? evalPose(layer, f - 1) : null;
+        const curSrc = curFramePose.spriteSrc || layer.spriteSrc || "";
+        const prevSrc = prevFramePose ? (prevFramePose.spriteSrc || layer.spriteSrc || "") : curSrc;
+        const isSpriteChangedHere = f > 0 && curSrc !== prevSrc;
+
+        if (isSpriteChangedHere) {
+          cell.classList.add("sprite-changed");
+          cell.title = `Frame ${f + 1}: ${layer.name} changed sprite/outfit`;
+        } else {
+          cell.title = `Frame ${f + 1}: ${layer.name}`;
+        }
+
         if (f === state.currentFrame) cell.classList.add("active-frame");
         if (state.multiSelectedFrames.includes(f)) {
           cell.classList.add("multi-selected");
