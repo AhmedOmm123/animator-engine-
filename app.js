@@ -1,6 +1,13 @@
 (() => {
   const INITIAL_HEAD_SHEET_SRC = "pixil-frame-0_33.png";
   const INITIAL_BODY_SHEET_SRC = "pixil-frame-0_-_2026-03-31T110016.989.png";
+  const BRAND_LOGO_CANDIDATES = [
+    "sky-heaven-logo.webp",
+    "2dc257ad-614d-4680-b359-25bc0a913343.webp",
+    "logo.webp",
+    "logo.png"
+  ];
+  const BRAND_TITLE_TEXT = "Sky Heaven Animator";
   const SIDEBAR_WIDTH_STORAGE_KEY = "skyHeavenSidebarWidthPx";
   const TIMELINE_HEIGHT_STORAGE_KEY = "skyHeavenTimelineHeightPx";
   const MIN_SIDEBAR_WIDTH = 280;
@@ -15,6 +22,7 @@
 
   let pasteSerialCounter = 1;
   let canvasPointerDownPos = null;
+  let resolvedBrandLogoSrc = null;
 
   const BLUE_THEME = {
     bgDeep: "#09101d",
@@ -29,6 +37,121 @@
     textMain: "#eff6ff",
     textMuted: "#93c5fd"
   };
+
+  function getFallbackLogoDataUri() {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#38bdf8"/>
+          <stop offset="100%" stop-color="#2563eb"/>
+        </linearGradient>
+      </defs>
+      <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#g)" stroke="#93c5fd" stroke-width="3"/>
+      <text x="32" y="39" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="900" fill="#ffffff">SH</text>
+    </svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  }
+
+  function applyResolvedLogoToDom(src) {
+    resolvedBrandLogoSrc = src;
+    let favicon = document.querySelector('link[rel="icon"]');
+    if (!favicon) {
+      favicon = document.createElement("link");
+      favicon.rel = "icon";
+      document.head.appendChild(favicon);
+    }
+    if (src.endsWith(".webp")) {
+      favicon.type = "image/webp";
+    } else if (src.endsWith(".png")) {
+      favicon.type = "image/png";
+    } else if (src.startsWith("data:image/svg+xml")) {
+      favicon.type = "image/svg+xml";
+    }
+    favicon.href = src;
+
+    const badgeImg = document.getElementById("skyHeavenBrandLogoImg");
+    if (badgeImg) {
+      badgeImg.src = src;
+    }
+  }
+
+  function resolveBrandLogoCandidate(index = 0) {
+    if (index >= BRAND_LOGO_CANDIDATES.length) {
+      applyResolvedLogoToDom(getFallbackLogoDataUri());
+      return;
+    }
+    const candidate = BRAND_LOGO_CANDIDATES[index];
+    const probe = new Image();
+    probe.onload = () => {
+      if (probe.naturalWidth > 0 && probe.naturalHeight > 0) {
+        applyResolvedLogoToDom(candidate);
+      } else {
+        resolveBrandLogoCandidate(index + 1);
+      }
+    };
+    probe.onerror = () => {
+      resolveBrandLogoCandidate(index + 1);
+    };
+    probe.src = candidate;
+  }
+
+  function applyBrandIdentity() {
+    document.title = BRAND_TITLE_TEXT;
+
+    if (!document.getElementById("skyHeavenBrandHeaderBadge")) {
+      const badge = document.createElement("div");
+      badge.id = "skyHeavenBrandHeaderBadge";
+      badge.style.cssText = `
+        position: fixed;
+        top: 10px;
+        left: 62px;
+        z-index: 80;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 4px 13px 4px 6px;
+        border-radius: 12px;
+        background: rgba(11, 23, 46, 0.92);
+        border: 1px solid rgba(96, 165, 250, 0.42);
+        box-shadow: 0 6px 18px rgba(3, 9, 22, 0.58);
+        backdrop-filter: blur(8px);
+        pointer-events: none;
+        user-select: none;
+      `;
+
+      const img = document.createElement("img");
+      img.id = "skyHeavenBrandLogoImg";
+      img.src = resolvedBrandLogoSrc || BRAND_LOGO_CANDIDATES[0];
+      img.alt = BRAND_TITLE_TEXT;
+      img.style.cssText = `
+        height: 28px;
+        width: auto;
+        max-width: 68px;
+        border-radius: 7px;
+        object-fit: cover;
+        image-rendering: auto;
+        border: 1px solid rgba(147, 197, 253, 0.55);
+        flex-shrink: 0;
+      `;
+
+      const label = document.createElement("span");
+      label.textContent = BRAND_TITLE_TEXT;
+      label.style.cssText = `
+        font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+        font-size: 12.5px;
+        font-weight: 800;
+        letter-spacing: 0.4px;
+        color: #eff6ff;
+        white-space: nowrap;
+      `;
+
+      badge.appendChild(img);
+      badge.appendChild(label);
+      document.body.appendChild(badge);
+    }
+
+    resolveBrandLogoCandidate(0);
+  }
 
   const state = {
     sprites: [],
@@ -4032,6 +4155,7 @@
     drawCanvas();
   });
 
+  applyBrandIdentity();
   injectUnifiedBlueAndTimelineStyles();
   initLeftSidebarBanner();
   initDirectionTabsBar();
